@@ -1,0 +1,19 @@
+name: PolicyAware pull request scan
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  policyaware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: ktirupati/policyaware-action@v1
+        with:
+          diff-only: true
+          diff-base: origin/${{ github.base_ref }}

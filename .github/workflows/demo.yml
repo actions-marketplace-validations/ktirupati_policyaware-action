@@ -1,0 +1,38 @@
+name: Demo and benchmark
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Demonstrate vulnerable project findings
+        id: vulnerable
+        continue-on-error: true
+        uses: ./
+        with:
+          target: demo/vulnerable
+          fail-on: high
+          artifact-name: policyaware-vulnerable-${{ matrix.os }}
+      - name: Verify demonstration produced findings
+        env:
+          FINDINGS: ${{ steps.vulnerable.outputs.findings }}
+        shell: bash
+        run: test "${FINDINGS:-0}" -gt 0
+      - name: Demonstrate clean project
+        uses: ./
+        with:
+          target: demo/clean
+          artifact-name: policyaware-clean-${{ matrix.os }}

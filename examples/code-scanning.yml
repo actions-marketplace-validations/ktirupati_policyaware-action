@@ -1,0 +1,19 @@
+name: PolicyAware Code Scanning
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  policyaware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ktirupati/policyaware-action@v1
+        with:
+          upload-sarif: true

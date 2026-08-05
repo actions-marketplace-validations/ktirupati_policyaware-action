@@ -1,0 +1,33 @@
+name: False positive
+description: Report a finding that should not have been raised without sharing private data.
+title: "[False positive] "
+labels: [false-positive]
+body:
+  - type: markdown
+    attributes:
+      value: Do not paste secrets, private prompts, customer data, PHI, PII, or proprietary source code.
+  - type: input
+    id: version
+    attributes:
+      label: PolicyAware version
+    validations:
+      required: true
+  - type: input
+    id: category
+    attributes:
+      label: Finding category
+    validations:
+      required: true
+  - type: textarea
+    id: sanitized
+    attributes:
+      label: Sanitized minimal example
+      description: Replace all sensitive values and proprietary names.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true

@@ -1,0 +1,27 @@
+name: PolicyAware monorepo scan
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  policyaware:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: services/api
+            name: api
+          - target: services/worker
+            name: worker
+          - target: web
+            name: web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ktirupati/policyaware-action@v1
+        with:
+          target: ${{ matrix.target }}
+          artifact-name: policyaware-${{ matrix.name }}

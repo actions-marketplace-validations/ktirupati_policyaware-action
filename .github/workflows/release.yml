@@ -1,0 +1,28 @@
+name: Release major tag
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  major-tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Move major version tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [[ "$RELEASE_TAG" =~ ^v([0-9]+)\.[0-9]+\.[0-9]+$ ]]; then
+            major="v${BASH_REMATCH[1]}"
+            git tag -f "$major" "$RELEASE_TAG"
+            git push origin "$major" --force
+          else
+            echo "Release tag must look like v1.2.3" >&2
+            exit 1
+          fi

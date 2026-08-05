@@ -1,0 +1,50 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+  action-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check Action metadata and Python syntax
+        run: |
+          python -m pip install --disable-pip-version-check PyYAML
+          python -c "import yaml; yaml.safe_load(open('action.yml', encoding='utf-8'))"
+          python -m compileall -q scripts tests
+
+  pypi-contract:
+    # This job verifies that the package users download still exposes the CLI
+    # contract required by the Action. It intentionally performs one real PyPI
+    # installation per CI run.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install tested PolicyAware package
+        run: python -m pip install --disable-pip-version-check policyaware==0.4.0
+      - name: Verify CLI contract
+        run: |
+          policyaware --help
+          policyaware scan --help

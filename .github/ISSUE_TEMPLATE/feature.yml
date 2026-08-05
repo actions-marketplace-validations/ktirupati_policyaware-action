@@ -1,0 +1,24 @@
+name: Rule or feature request
+description: Suggest a scanner rule, integration, or developer-experience improvement.
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Security or governance problem
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Desired behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Prompt injection, Credentials, MCP and tools, Governance, SARIF and GitHub, Performance, Other]
+    validations:
+      required: true

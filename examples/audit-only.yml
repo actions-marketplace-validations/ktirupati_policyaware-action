@@ -1,0 +1,18 @@
+name: PolicyAware audit
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  policyaware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Run non-blocking PolicyAware scan
+        continue-on-error: true
+        uses: ktirupati/policyaware-action@v1
+        with:
+          fail-on: low

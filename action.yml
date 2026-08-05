@@ -1,0 +1,155 @@
+name: PolicyAware AI Security Scan
+description: Scan pull requests and repositories for AI governance, prompt-injection, and credential exposure risks.
+author: PolicyAware
+
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  target:
+    description: File or directory passed to `policyaware scan`.
+    required: false
+    default: .
+  package-version:
+    description: Exact PolicyAware PyPI version to install (minimum 0.4.0).
+    required: false
+    default: "0.4.0"
+  python-version:
+    description: Python version used to run PolicyAware.
+    required: false
+    default: "3.12"
+  extra-args:
+    description: Additional arguments passed to `policyaware scan` (never evaluated as shell code).
+    required: false
+    default: ""
+  fail-on:
+    description: Minimum severity that fails the scan (critical, high, medium, low, or none).
+    required: false
+    default: high
+  diff-only:
+    description: Scan only files changed relative to diff-base.
+    required: false
+    default: "false"
+  diff-base:
+    description: Git ref used when diff-only is enabled, such as origin/main.
+    required: false
+    default: ""
+  config:
+    description: Path to a PolicyAware scan configuration YAML file.
+    required: false
+    default: ""
+  include:
+    description: Comma-separated extensions to scan, such as .py,.yaml,.json.
+    required: false
+    default: ""
+  exclude:
+    description: Comma-separated additional directories to exclude.
+    required: false
+    default: ""
+  ignore-file:
+    description: Path to a .policyawareignore file.
+    required: false
+    default: ""
+  baseline:
+    description: Path to a JSON baseline of accepted finding fingerprints.
+    required: false
+    default: ""
+  annotations:
+    description: Emit file and line annotations in pull-request checks.
+    required: false
+    default: "true"
+  annotation-limit:
+    description: Maximum annotations emitted per scan.
+    required: false
+    default: "50"
+  allow-empty:
+    description: Allow a successful scan when no supported files were scanned.
+    required: false
+    default: "false"
+  output-directory:
+    description: Directory for HTML, JSON, SARIF, Markdown, and badge outputs.
+    required: false
+    default: .policyaware-results
+  upload-sarif:
+    description: Upload SARIF to GitHub Code Scanning; requires security-events write permission.
+    required: false
+    default: "false"
+  upload-reports:
+    description: Upload scan reports as a workflow artifact.
+    required: false
+    default: "true"
+  artifact-name:
+    description: Name of the uploaded reports artifact; use a unique value in matrix jobs.
+    required: false
+    default: policyaware-reports
+
+outputs:
+  exit-code:
+    description: Exit code returned by the PolicyAware scanner.
+    value: ${{ steps.scan.outputs.exit-code }}
+  score:
+    description: Policy coverage score from 0 to 100.
+    value: ${{ steps.scan.outputs.score }}
+  overall-risk:
+    description: Overall scanner risk rating.
+    value: ${{ steps.scan.outputs.overall-risk }}
+  findings:
+    description: Total findings reported.
+    value: ${{ steps.scan.outputs.findings }}
+  sarif:
+    description: Path to the generated SARIF report.
+    value: ${{ steps.scan.outputs.sarif }}
+  json:
+    description: Path to the generated JSON report.
+    value: ${{ steps.scan.outputs.json }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install PolicyAware
+      shell: bash
+      env:
+        POLICYAWARE_VERSION: ${{ inputs.package-version }}
+      run: python "$GITHUB_ACTION_PATH/scripts/install.py"
+
+    - name: Run PolicyAware scan
+      id: scan
+      shell: bash
+      env:
+        POLICYAWARE_TARGET: ${{ inputs.target }}
+        POLICYAWARE_EXTRA_ARGS: ${{ inputs.extra-args }}
+        POLICYAWARE_FAIL_ON: ${{ inputs.fail-on }}
+        POLICYAWARE_DIFF_ONLY: ${{ inputs.diff-only }}
+        POLICYAWARE_DIFF_BASE: ${{ inputs.diff-base }}
+        POLICYAWARE_CONFIG: ${{ inputs.config }}
+        POLICYAWARE_INCLUDE: ${{ inputs.include }}
+        POLICYAWARE_EXCLUDE: ${{ inputs.exclude }}
+        POLICYAWARE_IGNORE_FILE: ${{ inputs.ignore-file }}
+        POLICYAWARE_BASELINE: ${{ inputs.baseline }}
+        POLICYAWARE_ANNOTATIONS: ${{ inputs.annotations }}
+        POLICYAWARE_ANNOTATION_LIMIT: ${{ inputs.annotation-limit }}
+        POLICYAWARE_ALLOW_EMPTY: ${{ inputs.allow-empty }}
+        POLICYAWARE_OUTPUT_DIR: ${{ inputs.output-directory }}
+      run: python "$GITHUB_ACTION_PATH/scripts/run.py"
+
+    - name: Upload PolicyAware SARIF
+      if: ${{ always() && inputs.upload-sarif == 'true' }}
+      uses: github/codeql-action/upload-sarif@v4
+      with:
+        sarif_file: ${{ inputs.output-directory }}/policyaware.sarif
+        category: policyaware
+
+    - name: Upload PolicyAware reports
+      if: ${{ always() && inputs.upload-reports == 'true' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ inputs.output-directory }}
+        if-no-files-found: warn
+        include-hidden-files: true
